@@ -25,6 +25,9 @@ jobs:
           distribution: 'temurin'
 
       - name: Build Debug APK
+        env:
+          JAVA_OPTS: "-Djava.awt.headless=true"
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx3g -Djava.awt.headless=true"
         run: |
           PROJECT_DIR=$(find extracted_project -name "gradlew" -printf "%h\n" | head -n 1)
           if [ -z "$PROJECT_DIR" ]; then
@@ -33,11 +36,23 @@ jobs:
           echo "Using project directory: $PROJECT_DIR"
           cd "$PROJECT_DIR"
 
+          if [ ! -f "debug.keystore" ]; then
+            keytool -genkeypair \
+              -keystore debug.keystore \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
-            ./gradlew assembleDebug
+            ./gradlew assembleDebug --no-daemon --no-configuration-cache
           else
-            gradle assembleDebug
+            gradle assembleDebug --no-daemon --no-configuration-cache
           fi
 
           mkdir -p "$GITHUB_WORKSPACE/apk_output"
